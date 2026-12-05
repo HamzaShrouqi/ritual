@@ -1,0 +1,135 @@
+@import '@fontsource-variable/fraunces';
+@import '@fontsource-variable/plus-jakarta-sans';
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --ivory: 250 247 242;
+  --card: 255 253 250;
+  --ink: 46 40 37;
+  --muted: 129 119 111;
+  --line: 233 225 215;
+  --beige: 240 231 219;
+  --sage: 169 187 161;
+  --sage-deep: 96 120 90;
+  --sage-soft: 233 239 229;
+  --rose: 221 177 175;
+  --rose-deep: 168 102 104;
+  --rose-soft: 248 236 234;
+  --lavender: 195 182 211;
+  --lavender-deep: 120 102 150;
+  --lavender-soft: 239 234 245;
+  --honey: 224 199 154;
+  --honey-deep: 158 120 60;
+  --honey-soft: 248 240 224;
+  --sky: 168 194 210;
+  --sky-deep: 72 112 138;
+  --sky-soft: 232 240 245;
+  --clay: 214 170 140;
+  --clay-deep: 156 96 62;
+  --clay-soft: 247 234 225;
+  --shadow: 82 62 44;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ivory: 28 25 23;
+    --card: 39 35 32;
+    --ink: 242 236 228;
+    --muted: 170 160 150;
+    --line: 61 55 50;
+    --beige: 52 46 41;
+    --sage: 120 142 112;
+    --sage-deep: 178 200 168;
+    --sage-soft: 46 54 44;
+    --rose: 160 112 112;
+    --rose-deep: 226 176 174;
+    --rose-soft: 60 44 44;
+    --lavender: 132 118 156;
+    --lavender-deep: 200 188 224;
+    --lavender-soft: 50 45 60;
+    --honey: 150 124 80;
+    --honey-deep: 226 198 148;
+    --honey-soft: 58 50 38;
+    --sky: 100 130 150;
+    --sky-deep: 168 202 222;
+    --sky-soft: 38 48 56;
+    --clay: 150 108 84;
+    --clay-deep: 228 182 152;
+    --clay-soft: 60 46 38;
+    --shadow: 0 0 0;
+    color-scheme: dark;
+  }
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    @apply bg-ivory font-sans text-ink antialiased;
+    overscroll-behavior-y: none;
+  }
+  h1, h2, h3 {
+    @apply font-display;
+    font-optical-sizing: auto;
+  }
+  :focus-visible {
+    @apply outline-none ring-2 ring-lavender-deep/60 ring-offset-2 ring-offset-ivory;
+  }
+  input, textarea, select {
+    font-size: 16px; /* stops iOS zooming into fields */
+  }
+  /* iOS gives date/time fields a fixed minimum width; let them fit their box. */
+  input[type='date'], input[type='time'] {
+    -webkit-appearance: none;
+    appearance: none;
+    min-width: 0;
+  }
+  input[type='date'].field {
+    display: block;
+    min-height: 50px;
+  }
+  input[type='date']::-webkit-date-and-time-value {
+    text-align: left;
+  }
+}
+
+@layer components {
+  .card {
+    @apply rounded-3xl bg-card shadow-soft;
+  }
+  .eyebrow {
+    @apply font-sans text-[11px] font-semibold uppercase tracking-[0.14em] text-muted;
+  }
+  .btn {
+    @apply inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full px-5 text-sm font-semibold transition
+      active:scale-[0.97] disabled:opacity-50;
+  }
+  .btn-primary {
+    @apply btn bg-ink text-ivory;
+  }
+  .btn-ghost {
+    @apply btn bg-beige/70 text-ink;
+  }
+  .field {
+    @apply w-full rounded-2xl border border-line bg-ivory px-4 py-3 text-ink placeholder:text-muted/70 focus:border-lavender-deep/50 focus:outline-none;
+  }
+  .safe-top {
+    padding-top: max(env(safe-area-inset-top), 12px);
+  }
+  .safe-bottom {
+    padding-bottom: max(env(safe-area-inset-bottom), 10px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 1ms !important;
+    transition-duration: 1ms !important;
+  }
+}
