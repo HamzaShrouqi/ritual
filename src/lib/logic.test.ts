@@ -340,7 +340,7 @@ describe('routines she adds herself', () => {
     const slot = slotsFor(day, s).find((x) => x.time === '21:00')!;
     expect(slot.activities).toContain('c-b12');
     expect(reminderText(['c-b12'], withB12({ note: 'With breakfast.' })).body).toBe('Time for your Vitamin B12, Friend. With breakfast.');
-    expect(dailySummary(s, START)).toContain('Vitamin B12');
+    expect(dailySummary(s, START)).toContain('magnesium and vitamin B12.');
   });
 
   it('survives a backup round trip, and old backups without custom routines still load', () => {

@@ -77,7 +77,10 @@ export const toneOf = (state: Pick<AppState, 'customRoutines'>, id: ActivityId):
 /** How a routine's name reads mid-sentence: "your iron, vitamin D and B12". */
 export function sentenceName(state: Pick<AppState, 'customRoutines'>, id: ActivityId): string {
   if (isBuiltIn(id)) return id === 'vitaminD' ? 'vitamin D' : id === 'mask' ? 'red light mask' : META[id].name.toLowerCase();
-  return metaOf(state, id).name;
+  // Mid-sentence, an ordinary first word reads lower case ("vitamin B12", "omega-3"),
+  // but names with other capitals are kept as typed ("CoQ10", "DHEA").
+  const name = metaOf(state, id).name;
+  return name.replace(/^[A-Z](?=[a-z][a-z0-9-]*(\s|$))/, (c) => c.toLowerCase());
 }
 
 export function joinList(items: string[]): string {
