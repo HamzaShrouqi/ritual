@@ -1,5 +1,6 @@
 import { Info } from 'lucide-react';
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { CheckInInsights } from '../components/CheckInInsights';
 import { PageHeader, Ring, ActivityBadge } from '../components/ui';
 import { addDays } from '../lib/dates';
 import { consistency, monthlySeries, tally, weeklySeries, type SeriesPoint } from '../lib/stats';
@@ -98,6 +99,8 @@ export function Insights() {
         </div>
       </div>
 
+      <CheckInInsights />
+
       <section className="card p-5" aria-label="Weekly completion rate">
         <h2 className="text-[18px] font-medium">Weekly completion</h2>
         <p className="mb-3 text-[12px] text-muted">Share of scheduled routines completed each week</p>
@@ -172,7 +175,7 @@ export function Insights() {
 
       <p className="flex gap-2 px-1 text-[12px] leading-snug text-muted">
         <Info size={14} className="mt-0.5 shrink-0" />
-        These numbers only describe how often you followed your routine. They don’t measure health results — please talk to a healthcare professional about those.
+        These numbers describe how often you followed your routine and how you said you felt. They don’t measure health results — please talk to a healthcare professional about those.
       </p>
     </div>
   );

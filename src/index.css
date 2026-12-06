@@ -127,9 +127,38 @@
   }
 }
 
+/* Butterflies: wings open and close slowly, and the whole butterfly drifts. */
+.decor-float {
+  animation: decor-float 6s ease-in-out infinite;
+}
+.decor-wing-l,
+.decor-wing-r {
+  /* Both wing groups are drawn as a left wing; the hinge is their right edge (the body). */
+  transform-box: fill-box;
+  transform-origin: right center;
+  animation: decor-flap 2.4s ease-in-out infinite;
+}
+.decor-wing-r { animation-name: decor-flap-r; }
+
+@keyframes decor-float {
+  0%, 100% { transform: translate(0, 0) rotate(-4deg); }
+  50% { transform: translate(3px, -5px) rotate(4deg); }
+}
+@keyframes decor-flap {
+  0%, 60%, 100% { transform: scaleX(1); }
+  75% { transform: scaleX(0.35); }
+}
+@keyframes decor-flap-r {
+  0%, 60%, 100% { transform: scale(-1, 1); }
+  75% { transform: scale(-0.35, 1); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 1ms !important;
     transition-duration: 1ms !important;
+  }
+  .decor-float, .decor-wing-l, .decor-wing-r {
+    animation: none !important;
   }
 }

@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { ActivityCard } from '../components/ActivityCard';
 import { CheckInSheet } from '../components/CheckInSheet';
 import { LogRow } from '../components/DayDetailSheet';
+import { Butterfly, Flower, Meadow, Sprig } from '../components/Decor';
 import { ActivityBadge, Ring } from '../components/ui';
 import { MISSED_DOSE_NOTE } from '../lib/content';
 import { addDays, formatTime, formatWeekday, fromKey, minutesOf } from '../lib/dates';
@@ -33,6 +34,7 @@ export function Today() {
   const catchUp = allIds(state).filter((a) => statusOf(a, yesterday, state, today) === 'unlogged');
   const score = consistency(state, today);
   const hasCheckIn = !!state.checkIns[today];
+  const allDone = planned.length > 0 && doneCount === planned.length;
 
   return (
     <div className="space-y-4">
@@ -46,17 +48,21 @@ export function Today() {
             <span className="italic text-rose-deep">{state.profile.name}</span>
           </h1>
         </div>
-        <Ring value={planned.length ? doneCount / planned.length : 0} size={68} stroke={5}>
-          <div className="text-center leading-none">
-            <span className="font-display text-[20px]">{doneCount}</span>
-            <span className="text-[12px] text-muted">/{planned.length}</span>
-          </div>
-        </Ring>
+        <div className="relative shrink-0">
+          <Butterfly size={38} className="absolute -left-7 -top-5" />
+          <Ring value={planned.length ? doneCount / planned.length : 0} size={68} stroke={5}>
+            <div className="text-center leading-none">
+              <span className="font-display text-[20px]">{doneCount}</span>
+              <span className="text-[12px] text-muted">/{planned.length}</span>
+            </div>
+          </Ring>
+        </div>
       </header>
 
       {/* Smart daily summary */}
       <section className="card relative overflow-hidden p-5" aria-label="Today’s summary">
         <div className={`absolute -right-10 -top-10 h-36 w-36 rounded-full opacity-60 blur-2xl ${kind === 'mask' ? 'bg-rose-soft' : 'bg-sage-soft'}`} />
+        <Sprig size={124} className="pointer-events-none absolute -bottom-4 -right-4 opacity-70" />
         <div className="relative">
           {kind && (
             <span className={`mb-2 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[12px] font-semibold ${kind === 'mask' ? 'bg-rose-soft text-rose-deep' : 'bg-sage-soft text-sage-deep'}`}>
@@ -67,6 +73,18 @@ export function Today() {
           <p className="font-display text-[19px] leading-snug">{dailySummary(state, today)}</p>
         </div>
       </section>
+
+      {allDone && (
+        <section className="card relative overflow-hidden px-5 py-6 text-center" role="status">
+          <Butterfly size={34} tone="rose" spot="honey" className="absolute left-5 top-4" />
+          <Butterfly size={24} tone="sky" spot="lavender" delay={1.3} className="absolute right-7 top-9" />
+          <div className="flex justify-center gap-1.5">
+            <Flower size={18} tone="lavender" /><Flower size={22} tone="rose" /><Flower size={18} tone="honey" />
+          </div>
+          <p className="mt-2 font-display text-[21px]">All done for today</p>
+          <p className="mt-1 text-[14px] text-muted">Every routine taken care of. Well done.</p>
+        </section>
+      )}
 
       {overdue.length > 0 && (
         <section className="flex items-start gap-3 rounded-3xl bg-honey-soft p-4" role="status">
@@ -129,6 +147,10 @@ export function Today() {
       </section>
 
       <TomorrowAndWeek />
+      <div className="relative -mb-2 pt-2">
+        <Butterfly size={22} tone="honey" spot="rose" delay={0.8} className="absolute left-[58%] top-0" />
+        <Meadow className="h-16 opacity-80" />
+      </div>
       <CheckInSheet open={checkIn} onClose={() => setCheckIn(false)} date={today} />
     </div>
   );

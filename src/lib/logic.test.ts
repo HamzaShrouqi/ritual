@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { addRoutine, addTip, deleteRoutine, finishOnboarding, rescheduleAlternation, restoreRoutine, setLog, setPaused, setReminder, stopRoutine, swapToday, updateRoutine, type RoutineDraft } from './actions';
+import { addRoutine, addTip, deleteRoutine, finishOnboarding, saveCheckIn, rescheduleAlternation, restoreRoutine, setLog, setPaused, setReminder, stopRoutine, swapToday, updateRoutine, type RoutineDraft } from './actions';
+import { averageOf, checkInSeries, patterns } from './checkins';
 import { addDays, addMonths, dayOfWeek, diffDays, isValidKey, todayKey } from './dates';
 import { dueNow, overdueToday, reminderText, slotsFor, upcomingSlots } from './reminders';
 import { alternatingFor, isScheduled, scheduledOn } from './schedule';
@@ -355,5 +356,39 @@ describe('routines she adds herself', () => {
     // Junk entries are dropped instead of crashing the app.
     const junk = sanitize({ ...s, customRoutines: [{ id: 'bad' }, null, { ...s.customRoutines[0], plan: [] }] });
     expect(junk.customRoutines).toEqual([]);
+  });
+});
+
+describe('check-in insights', () => {
+  // 10 days from START: magnesium taken on even days only; sleep the next
+  // morning is 5 after magnesium and 2 otherwise. Mood is always 3.
+  const build = () => {
+    let s = make('iron');
+    for (let i = 0; i < 10; i++) {
+      const d = addDays(START, i);
+      if (i % 2 === 0) s = setLog(s, d, 'magnesium', 'done');
+      else s = setLog(s, d, 'magnesium', 'missed');
+      s = saveCheckIn(s, addDays(d, 1), { sleep: i % 2 === 0 ? 5 : 2, mood: 3 });
+    }
+    return s;
+  };
+  const today = addDays(START, 10);
+
+  it('makes a daily series with gaps where she did not answer', () => {
+    const series = checkInSeries(build(), today, 'sleep', 30);
+    expect(series).toHaveLength(30);
+    expect(series[series.length - 1]).toEqual({ date: today, value: 2 });
+    expect(series.find((p) => p.date === START)?.value).toBeNull();
+    expect(averageOf(series)).toEqual({ avg: 3.5, count: 10 });
+  });
+
+  it('matches sleep with the routine of the day before', () => {
+    const [p] = patterns(build(), today, 'sleep');
+    expect(p).toMatchObject({ activity: 'magnesium', dayBefore: true, withAvg: 5, withCount: 5, withoutAvg: 2, withoutCount: 5 });
+  });
+
+  it('shows nothing when there is no real difference or too few days', () => {
+    expect(patterns(build(), today, 'mood')).toEqual([]);
+    expect(patterns(build(), today, 'sleep', 60, 6)).toEqual([]);
   });
 });
