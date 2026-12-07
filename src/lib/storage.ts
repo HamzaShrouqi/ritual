@@ -1,7 +1,7 @@
 import { isValidKey, todayKey, addDays } from './dates';
 import { DEFAULT_REMINDERS, DEFAULT_TIPS } from './content';
 import { allIds, DEFAULT_CONFIG } from './routines';
-import { COLOR_NAMES, ICON_NAMES, type AppState, type CustomRoutine, type Frequency, type FrequencyChapter, type Tip } from './types';
+import { COLOR_NAMES, ICON_NAMES, TONE_IDS, type AppState, type CustomRoutine, type Frequency, type FrequencyChapter, type Tip } from './types';
 
 const KEY = 'ritual:v1';
 
@@ -19,6 +19,7 @@ export function defaultState(): AppState {
     },
     customRoutines: [],
     mask: { sessionMinutes: 10 },
+    sound: 'chime',
     logs: {},
     checkIns: {},
     tips: DEFAULT_TIPS.map((t) => ({ ...t })),
@@ -117,6 +118,7 @@ export function sanitize(raw: unknown): AppState {
       };
     }
   }
+  if (TONE_IDS.includes(raw.sound as AppState['sound'])) s.sound = raw.sound as AppState['sound'];
   if (isObj(raw.mask) && typeof raw.mask.sessionMinutes === 'number') {
     s.mask = { sessionMinutes: Math.min(60, Math.max(1, Math.round(raw.mask.sessionMinutes))) };
   }

@@ -107,6 +107,9 @@ export interface Tip {
   featured?: boolean;
 }
 
+export const TONE_IDS = ['chime', 'bell', 'harp', 'glass', 'marimba', 'none'] as const;
+export type ToneId = (typeof TONE_IDS)[number];
+
 export interface AppState {
   version: 1;
   onboarded: boolean;
@@ -116,6 +119,8 @@ export interface AppState {
   routines: Record<ActivityId, RoutineConfig>;
   customRoutines: CustomRoutine[];
   mask: { sessionMinutes: number };
+  /** The sound reminders play on the iPhone. */
+  sound: ToneId;
   logs: Record<DateKey, DayLog>;
   checkIns: Record<DateKey, CheckIn>;
   tips: Tip[];

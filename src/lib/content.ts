@@ -1,4 +1,4 @@
-import type { ActivityId, BuiltInId, ColorName, Tip } from './types';
+import type { ActivityId, BuiltInId, ColorName, Tip, ToneId } from './types';
 
 export interface ActivityMeta {
   id: ActivityId;
@@ -44,6 +44,20 @@ export const DEFAULT_REMINDERS: Record<BuiltInId, string> = {
   vitaminD: '21:00',
   magnesium: '23:00',
 };
+
+/** Reminder sounds. Files are made by scripts/make-tones.py and live at the top of public/. */
+export const REMINDER_TONES: { id: ToneId; label: string; description: string }[] = [
+  { id: 'chime', label: 'Chime', description: 'Two soft bell notes' },
+  { id: 'bell', label: 'Bell', description: 'One warm, slow bell' },
+  { id: 'harp', label: 'Harp', description: 'Four rising notes' },
+  { id: 'glass', label: 'Glass', description: 'Two light, high taps' },
+  { id: 'marimba', label: 'Marimba', description: 'Two round, wooden notes' },
+  { id: 'none', label: 'No sound', description: 'Reminders arrive silently' },
+];
+/** Sound name for an iPhone notification. The app copies public/tone-X.wav to Library/Sounds/reminder-X.wav at launch (AppDelegate.swift). */
+export const notificationSound = (id: ToneId) => (id === 'none' ? undefined : `reminder-${id}.wav`);
+/** Address of the same tone for playing a preview inside the app. */
+export const previewUrl = (id: ToneId) => (id === 'none' ? undefined : `/tone-${id}.wav`);
 
 export const COFFEE_TIP = '☕ Had coffee? Wait approximately 1–2 hours before taking your iron.';
 

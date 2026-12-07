@@ -1,18 +1,18 @@
-import { ArrowLeftRight, BellRing, CalendarCog, Download, Pencil, PlusCircle, RotateCcw, FileSpreadsheet, Lock, Minus, Plus, Share, Smartphone, Trash2, Upload } from 'lucide-react';
+import { registerPlugin } from '@capacitor/core';
+import { ArrowLeftRight, BellRing, Check, ChevronRight, Music, CalendarCog, Download, Pencil, PlusCircle, RotateCcw, FileSpreadsheet, Lock, Minus, Plus, Share, Smartphone, Trash2, Upload } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { RoutineEditor } from '../components/RoutineEditor';
 import { ActivityBadge, PageHeader, Row, Segmented, Sheet, Toggle } from '../components/ui';
-import { deleteRoutine, rescheduleAlternation, restoreRoutine, setPaused, setReminder, swapToday } from '../lib/actions';
+import { deleteRoutine, rescheduleAlternation, restoreRoutine, setPaused, setReminder, setSound, swapToday } from '../lib/actions';
 import { parseBackup, saveFile, toBackupJson, toHistoryCsv } from '../lib/backup';
-import { DISCLAIMER } from '../lib/content';
+import { DISCLAIMER, previewUrl, REMINDER_TONES } from '../lib/content';
 import { configOf, currentIds, metaOf } from '../lib/routines';
 import { addDays, formatLong, formatShort, formatWeekday, fromKey, isValidKey, minKey, type DateKey } from '../lib/dates';
-import { isIOS, isNative, isStandalone, requestPermission, showWebReminder } from '../lib/notify';
-import { LocalNotifications } from '@capacitor/local-notifications';
+import { isIOS, isNative, isStandalone, requestPermission } from '../lib/notify';
 import { alternatingFor, alternationStart, customStart, isPaused } from '../lib/schedule';
 import { defaultState } from '../lib/storage';
 import { dayKind } from '../lib/summary';
-import { isBuiltIn, type ActivityId, type AlternatingId } from '../lib/types';
+import { isBuiltIn, type ActivityId, type AlternatingId, type ToneId } from '../lib/types';
 import { useStore } from '../state/store';
 import { needsInstallFirst, usePermission } from './useNotificationPrompt';
 
@@ -277,9 +277,57 @@ function ScheduleSheet({ open, onClose }: { open: boolean; onClose: () => void }
   );
 }
 
+/** iOS's own audio player (see TonePlayerPlugin in AppDelegate.swift). */
+const TonePlayer = registerPlugin<{ play(o: { name: string }): Promise<void> }>('TonePlayer');
+
+/** Plays a tone once inside the app, so she can hear it before choosing. */
+function preview(id: ToneId) {
+  const url = previewUrl(id);
+  if (!url) return;
+  if (isNative()) {
+    TonePlayer.play({ name: url.slice(1) }).catch(() => undefined);
+    return;
+  }
+  try {
+    new Audio(url).play().catch(() => undefined);
+  } catch {
+    /* a preview is a nice-to-have */
+  }
+}
+
+function SoundSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const { state, update } = useStore();
+  const choose = (id: ToneId) => {
+    update((s) => setSound(s, id));
+    preview(id);
+  };
+  return (
+    <Sheet open={open} onClose={onClose} title="Reminder sound">
+      <p className="-mt-2 mb-4 text-[13px] leading-snug text-muted">Tap a sound to hear it. Your choice is used for every reminder.</p>
+      <div role="radiogroup" aria-label="Reminder sound" className="card divide-y divide-line/70 overflow-hidden">
+        {REMINDER_TONES.map((t) => {
+          const on = state.sound === t.id;
+          return (
+            <button key={t.id} type="button" role="radio" aria-checked={on} onClick={() => choose(t.id)} className="flex w-full items-center gap-3 px-5 py-3.5 text-left">
+              <span className="flex-1">
+                <span className="block text-[15px] font-semibold">{t.label}</span>
+                <span className="block text-[12px] text-muted">{t.description}</span>
+              </span>
+              <span className={`grid h-6 w-6 place-items-center rounded-full ${on ? 'bg-lavender-deep text-card' : 'border border-line'}`}>{on && <Check size={14} strokeWidth={3} />}</span>
+            </button>
+          );
+        })}
+      </div>
+      <button type="button" onClick={onClose} className="btn-primary mb-2 mt-5 w-full">Done</button>
+    </Sheet>
+  );
+}
+
 function NotificationSettings() {
-  const { state, today, showToast } = useStore();
+  const { state, showToast } = useStore();
   const [perm, setPerm] = usePermission();
+  const [soundOpen, setSoundOpen] = useState(false);
+  const toneLabel = REMINDER_TONES.find((t) => t.id === state.sound)?.label ?? 'Chime';
   const native = isNative();
   const installFirst = needsInstallFirst();
 
@@ -287,16 +335,6 @@ function NotificationSettings() {
     const p = await requestPermission();
     setPerm(p);
     showToast(p === 'granted' ? 'Reminders are on.' : 'Permission wasn’t granted. You can allow it in your phone’s Settings.');
-  };
-
-  const test = async () => {
-    if (native) {
-      await LocalNotifications.schedule({ notifications: [{ id: 1, title: 'Ritual', body: 'Reminders are working beautifully.', schedule: { at: new Date(Date.now() + 3000) } }] });
-      showToast('A test reminder will arrive in a few seconds.');
-      return;
-    }
-    const ok = await showWebReminder({ date: today, time: '00:00', activities: ['magnesium'] }, { ...state, profile: { ...state.profile } });
-    showToast(ok ? 'Test reminder sent.' : 'Couldn’t show a notification on this device.');
   };
 
   const status =
@@ -347,11 +385,15 @@ function NotificationSettings() {
           Notifications are blocked. To turn them on, open your phone’s Settings → {native ? 'Ritual' : isIOS() && isStandalone() ? 'Notifications → Ritual' : 'your browser’s site settings'} and allow notifications.
         </p>
       )}
-      {perm === 'granted' && (
-        <button type="button" onClick={test} className="flex w-full items-center gap-3 px-5 py-4 text-left text-[15px] font-semibold text-lavender-deep">
-          <BellRing size={17} /> Send a test reminder
+      {(native || import.meta.env.DEV) && (
+        <button type="button" onClick={() => setSoundOpen(true)} className="flex w-full items-center gap-3 px-5 py-4 text-left">
+          <Music size={17} className="text-lavender-deep" />
+          <span className="flex-1 text-[15px]">Reminder sound</span>
+          <span className="text-[15px] text-muted">{toneLabel}</span>
+          <ChevronRight size={16} className="text-muted" />
         </button>
       )}
+      <SoundSheet open={soundOpen} onClose={() => setSoundOpen(false)} />
     </Section>
   );
 }

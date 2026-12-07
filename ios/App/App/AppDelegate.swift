@@ -1,5 +1,6 @@
 import UIKit
 import Capacitor
+import AVFoundation
 
 @UIApplicationMain
 class AppDelegate: UIResponder, UIApplicationDelegate {
@@ -7,8 +8,25 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     var window: UIWindow?
 
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
-        // Override point for customization after application launch.
+        installReminderSounds()
         return true
+    }
+
+    /// iOS only plays notification sounds from the app's top folder or Library/Sounds.
+    /// The tones ship inside public/ (with the web code), so copy each
+    /// public/tone-NAME.wav to Library/Sounds/reminder-NAME.wav on every launch.
+    private func installReminderSounds() {
+        let fm = FileManager.default
+        guard let publicDir = Bundle.main.resourceURL?.appendingPathComponent("public"),
+              let library = fm.urls(for: .libraryDirectory, in: .userDomainMask).first,
+              let files = try? fm.contentsOfDirectory(atPath: publicDir.path) else { return }
+        let sounds = library.appendingPathComponent("Sounds")
+        try? fm.createDirectory(at: sounds, withIntermediateDirectories: true)
+        for file in files where file.hasPrefix("tone-") && file.hasSuffix(".wav") {
+            let target = sounds.appendingPathComponent("reminder-" + file.dropFirst("tone-".count))
+            try? fm.removeItem(at: target)
+            try? fm.copyItem(at: publicDir.appendingPathComponent(file), to: target)
+        }
     }
 
     func applicationWillResignActive(_ application: UIApplication) {
@@ -69,5 +87,45 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
     func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {
         _ = ApplicationDelegateProxy.shared.application(UIApplication.shared, continue: userActivity, restorationHandler: { _ in })
+    }
+}
+
+/// The app's main screen: Capacitor's web view plus our own small native plugin.
+class AppViewController: CAPBridgeViewController {
+    override open func capacitorDidLoad() {
+        bridge?.registerPluginInstance(TonePlayerPlugin())
+    }
+}
+
+/// Plays a reminder tone preview with iOS's own audio player (more reliable than
+/// web audio, and it plays even when the side switch is on silent, because she
+/// tapped to hear it). mixWithOthers: never stops music that is already playing.
+@objc(TonePlayerPlugin)
+public class TonePlayerPlugin: CAPPlugin, CAPBridgedPlugin {
+    public let identifier = "TonePlayerPlugin"
+    public let jsName = "TonePlayer"
+    public let pluginMethods: [CAPPluginMethod] = [CAPPluginMethod(name: "play", returnType: CAPPluginReturnPromise)]
+    private var player: AVAudioPlayer?
+
+    @objc func play(_ call: CAPPluginCall) {
+        guard let name = call.getString("name"), name.hasPrefix("tone-"), name.hasSuffix(".wav"),
+              let url = Bundle.main.resourceURL?.appendingPathComponent("public").appendingPathComponent(name) else {
+            call.reject("Unknown tone")
+            return
+        }
+        DispatchQueue.main.async {
+            do {
+                let session = AVAudioSession.sharedInstance()
+                try session.setCategory(.playback, mode: .default, options: [.mixWithOthers])
+                try session.setActive(true)
+                let player = try AVAudioPlayer(contentsOf: url)
+                player.volume = 1
+                player.play()
+                self.player = player
+                call.resolve()
+            } catch {
+                call.reject(error.localizedDescription)
+            }
+        }
     }
 }

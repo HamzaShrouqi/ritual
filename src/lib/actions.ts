@@ -5,7 +5,9 @@
 import { addDays, type DateKey } from './dates';
 import { configOf, customOf, DEFAULT_CONFIG, newRoutineId } from './routines';
 import { changeSchedule, customStart, initialSchedule, pause, resume, swapFrom } from './schedule';
-import type { ActivityId, AlternatingId, AppState, CheckIn, CustomRoutine, Frequency, LogStatus, ReminderConfig, Tip } from './types';
+import type { ActivityId, AlternatingId, AppState, CheckIn, CustomRoutine, Frequency, LogStatus, ReminderConfig, Tip, ToneId } from './types';
+
+export const setSound = (state: AppState, sound: ToneId): AppState => ({ ...state, sound });
 
 /** Record (or clear, with `null`) what happened to one activity on one day. */
 export function setLog(state: AppState, date: DateKey, activity: ActivityId, status: LogStatus | null, now = new Date()): AppState {

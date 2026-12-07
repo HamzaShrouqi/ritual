@@ -35,7 +35,18 @@ export function joinNames(activities: ActivityId[], state: Pick<AppState, 'custo
   return joinList(activities.map((a) => metaOf(state, a).name));
 }
 
-/** Notification text that says exactly what is scheduled. */
+/** A short extra line for a routine, shown next to it in a reminder (or null). */
+function hintFor(a: ActivityId, state: AppState): string | null {
+  if (a === 'iron') return 'keep it 1–2 hours away from coffee or tea';
+  if (a === 'mask') return `${state.mask.sessionMinutes}-minute session`;
+  return customOf(state, a)?.note?.replace(/\.$/, '') || null;
+}
+
+/**
+ * Notification text that says exactly what is scheduled.
+ * One routine: a friendly sentence. Several at the same time: the names in the
+ * title, then one line per routine so nothing gets lost in a sentence.
+ */
 export function reminderText(activities: ActivityId[], state: AppState): { title: string; body: string } {
   const name = state.profile.name;
   if (activities.length === 1) {
@@ -50,7 +61,14 @@ export function reminderText(activities: ActivityId[], state: AppState): { title
     const body = builtIn[a] ?? (custom?.note ? `Time for your ${custom.name}, ${name}. ${custom.note}` : `Time for your ${metaOf(state, a).name}, ${name}.`);
     return { title: metaOf(state, a).name, body };
   }
-  return { title: 'Your routine', body: `Scheduled now: ${joinNames(activities, state)}.` };
+  const lines = activities.map((a) => {
+    const hint = hintFor(a, state);
+    return `• ${metaOf(state, a).name}${hint ? ` — ${hint}` : ''}`;
+  });
+  return {
+    title: activities.map((a) => metaOf(state, a).name).join(' · '),
+    body: [`Time for ${activities.length} things, ${name}:`, ...lines].join('\n'),
+  };
 }
 
 const unlogged = (state: AppState, date: DateKey, a: ActivityId) => !state.logs[date]?.[a];

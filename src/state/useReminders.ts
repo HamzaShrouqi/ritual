@@ -12,7 +12,7 @@ export function useReminders() {
 
   // Native iPhone app: hand iOS the next 14 days of reminders whenever anything changes.
   const nativeKey = isNative()
-    ? JSON.stringify([state.onboarded, state.schedule, state.routines, state.customRoutines, state.logs[today], state.mask, state.profile.name, today])
+    ? JSON.stringify([state.onboarded, state.schedule, state.routines, state.customRoutines, state.logs[today], state.mask, state.sound, state.profile.name, today])
     : '';
   const latest = useRef(state);
   latest.current = state;

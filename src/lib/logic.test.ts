@@ -392,3 +392,39 @@ describe('check-in insights', () => {
     expect(patterns(build(), today, 'sleep', 60, 6)).toEqual([]);
   });
 });
+
+describe('reminders that share a time, or not', () => {
+  it('groups only routines set to the same time, and splits them when a time changes', () => {
+    let s = make('iron');
+    // Defaults: iron + vitamin D at 9 PM, magnesium at 11 PM.
+    expect(slotsFor(START, s).map((x) => [x.time, x.activities])).toEqual([
+      ['21:00', ['iron', 'vitaminD']],
+      ['23:00', ['magnesium']],
+    ]);
+    s = setReminder(s, 'vitaminD', { time: '08:30' });
+    expect(slotsFor(START, s).map((x) => [x.time, x.activities])).toEqual([
+      ['08:30', ['vitaminD']],
+      ['21:00', ['iron']],
+      ['23:00', ['magnesium']],
+    ]);
+    s = setReminder(s, 'magnesium', { time: '08:30' });
+    expect(slotsFor(START, s)[0].activities).toEqual(['vitaminD', 'magnesium']);
+  });
+
+  it('lists each routine on its own line when several share a reminder', () => {
+    const s = make('iron');
+    const { title, body } = reminderText(['iron', 'vitaminD'], s);
+    expect(title).toBe('Iron · Vitamin D');
+    expect(body).toBe('Time for 2 things, Friend:\n• Iron — keep it 1–2 hours away from coffee or tea\n• Vitamin D');
+  });
+});
+
+describe('reminder sound', () => {
+  it('defaults to the chime, keeps a valid choice and ignores a bad one', () => {
+    expect(defaultState().sound).toBe('chime');
+    const base = JSON.parse(JSON.stringify(make('iron')));
+    expect(sanitize({ ...base, sound: 'harp' }).sound).toBe('harp');
+    expect(sanitize({ ...base, sound: 'airhorn' }).sound).toBe('chime');
+    expect(sanitize({ ...base, sound: undefined }).sound).toBe('chime');
+  });
+});

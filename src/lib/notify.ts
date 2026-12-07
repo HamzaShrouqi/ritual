@@ -10,6 +10,7 @@
  */
 import { Capacitor } from '@capacitor/core';
 import { LocalNotifications } from '@capacitor/local-notifications';
+import { notificationSound } from './content';
 import { reminderText, slotId, upcomingSlots, type ReminderSlot } from './reminders';
 import type { AppState } from './types';
 
@@ -72,6 +73,7 @@ export async function showWebReminder(slot: ReminderSlot, state: AppState): Prom
   }
 }
 
+
 let syncing: Promise<void> = Promise.resolve();
 
 /**
@@ -94,7 +96,8 @@ export function syncNativeReminders(state: AppState): Promise<void> {
       await LocalNotifications.schedule({
         notifications: slots.map((s) => {
           const { title, body } = reminderText(s.activities, state);
-          return { id: slotId(s), title, body, schedule: { at: s.at, allowWhileIdle: true }, extra: { date: s.date } };
+          // iOS plays a sound only when one is named; without it reminders are silent.
+          return { id: slotId(s), title, body, sound: notificationSound(state.sound), schedule: { at: s.at, allowWhileIdle: true }, extra: { date: s.date } };
         }),
       });
     } catch (err) {
